@@ -233,4 +233,84 @@ grep -Fxq 'core:restart' "$ACTION_ROOT/maodie/run/action.calls" \
 grep -Fq 'http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&http=1&secret=' "$AM_LOG" \
   || fail 'action.sh did not open MetaCubeXD setup URL'
 
+# Test apply-file and apply-base64-file (avoids ARG_MAX for large configs)
+cat > "$TEST_ROOT/large-candidate.yaml" <<EOF
+ipv6: false
+external-controller: 127.0.0.1:9090
+secret: "$secret"
+tun:
+  enable: false
+marker: applied-via-file
+EOF
+MAODIE_MOD_DIR="$TEST_ROOT" sh "$ROOT_DIR/maodie/scripts/configctl.sh" \
+  apply-file "$TEST_ROOT/large-candidate.yaml"
+grep -Fxq 'marker: applied-via-file' "$TEST_ROOT/maodie/config/config.yaml" \
+  || fail 'apply-file did not apply valid config'
+
+base64 < "$TEST_ROOT/candidate.yaml" > "$TEST_ROOT/candidate.b64"
+MAODIE_MOD_DIR="$TEST_ROOT" sh "$ROOT_DIR/maodie/scripts/configctl.sh" \
+  apply-base64-file "$TEST_ROOT/candidate.b64"
+grep -Fxq 'marker: applied' "$TEST_ROOT/maodie/config/config.yaml" \
+  || fail 'apply-base64-file did not apply valid config'
+
+# Verify all rule-providers with explicit ./rules/*.mrs paths are pre-seeded
+while IFS= read -r rel_rule; do
+  [ -s "$ROOT_DIR/maodie/config/$rel_rule" ] \
+    || fail "missing or empty pre-seeded ruleset: $rel_rule"
+done < <(sed -n 's/^[[:space:]]*path:[[:space:]]*\.\/\(rules\/[^[:space:]]*\)[[:space:]]*$/\1/p' \
+  "$ROOT_DIR/maodie/config/config.yaml")
+
+# Verify WebUI JS pure helpers when Node.js is available
+if command -v node >/dev/null 2>&1; then
+  node - "$ROOT_DIR/webroot/index.html" "$ROOT_DIR/maodie/config/config.yaml" <<'NODE'
+const fs = require('fs');
+const assert = require('assert');
+const html = fs.readFileSync(process.argv[2], 'utf8');
+const cfg = fs.readFileSync(process.argv[3], 'utf8');
+const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+assert(scriptMatch, 'script block missing');
+const helpersMatch = scriptMatch[1].match(
+  /const DNS_DEFAULT =[\s\S]*?\/\/ === End pure YAML transform helpers ===/
+);
+assert(helpersMatch, 'pure helpers section missing');
+const helpers = new Function(
+  `${helpersMatch[0]}\nreturn { getIpv6Enabled, applyIpv6Setting, replaceDnsBlock, getProviderUrl, updateProviderUrl, removeProvider, addProvider };`
+)();
+
+assert.strictEqual(helpers.getIpv6Enabled(cfg), true);
+const ipv6Off = helpers.applyIpv6Setting(cfg, false);
+assert.strictEqual(helpers.getIpv6Enabled(ipv6Off), false);
+assert.match(ipv6Off, /^  ipv6: false$/m);
+
+const aghCfg = helpers.replaceDnsBlock(ipv6Off, 'agh');
+assert(aghCfg.includes('127.0.0.1:5591'), 'AGH nameserver missing');
+assert.match(aghCfg, /^  ipv6: false$/m, 'replaceDnsBlock should preserve ipv6=false');
+
+const firstCfg = helpers.replaceDnsBlock(cfg, 'firsttime');
+assert(!firstCfg.includes('https://dns.cloudflare.com/dns-query'), 'firsttime should not use DoH');
+
+const withHash = 'proxy-providers:\n  provider1:\n    url: "https://example.com/sub?a=1#frag" # note\nproxy-groups:\n';
+assert.strictEqual(helpers.getProviderUrl(withHash, 'provider1'), 'https://example.com/sub?a=1#frag');
+
+let p = helpers.addProvider(withHash, 'provider2', 'https://example.com/sub2', 2);
+assert.strictEqual(helpers.getProviderUrl(p, 'provider2'), 'https://example.com/sub2');
+p = helpers.updateProviderUrl(p, 'provider2', 'https://example.com/sub2-new');
+assert.strictEqual(helpers.getProviderUrl(p, 'provider2'), 'https://example.com/sub2-new');
+p = helpers.removeProvider(p, 'provider2');
+assert.strictEqual(helpers.getProviderUrl(p, 'provider2'), '');
+
+const statusMatch = scriptMatch[1].match(
+  /const loadStatus = async \(\) => \{\s*const cmd = (\[[\s\S]*?\])\.join\('\\n'\);/
+);
+assert(statusMatch, 'loadStatus shell block missing');
+const statusCmd = new Function(
+  'CORE_SCRIPT', 'LAST_GOOD_FILE', 'SUB1_CACHE', 'CONFIG_FILE',
+  `return (${statusMatch[1]}).join('\\n');`
+)('/m/core.sh', '/m/lg', '/m/sub', process.argv[3]);
+const { spawnSync } = require('child_process');
+const shCheck = spawnSync('sh', ['-n'], { input: statusCmd, encoding: 'utf8' });
+assert.strictEqual(shCheck.status, 0, `loadStatus shell syntax invalid: ${shCheck.stderr}`);
+NODE
+fi
+
 printf 'Runtime tests passed.\n'
