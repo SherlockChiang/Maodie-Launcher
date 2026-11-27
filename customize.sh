@@ -19,6 +19,7 @@ NEW_ADBLOCK_LIST="$MODPATH/maodie/config/adblock.list"
 NEW_CONFIG="$MODPATH/maodie/config/config.yaml"
 TEMP_PROVIDERS="$MODPATH/user_providers.yaml"
 FILTERED_PROVIDERS="$MODPATH/user_providers.filtered.yaml"
+TEMP_DNS="$MODPATH/user_dns.yaml"
 FINAL_CONFIG="$MODPATH/maodie/config/config.yaml.final"
 
 get_config_secret() {
@@ -192,6 +193,8 @@ chmod 700 "$MODPATH/maodie/config"
 chmod 600 "$MODPATH/maodie/config/config.yaml"
 find "$MODPATH/maodie/config/proxy_providers" -type d -exec chmod 700 {} \; 2>/dev/null
 find "$MODPATH/maodie/config/proxy_providers" -type f -exec chmod 600 {} \; 2>/dev/null
+find "$MODPATH/maodie/config/rules" -type d -exec chmod 700 {} \; 2>/dev/null
+find "$MODPATH/maodie/config/rules" -type f -exec chmod 600 {} \; 2>/dev/null
 find "$MODPATH/maodie/config/webui" -type d -exec chmod 755 {} \;
 find "$MODPATH/maodie/config/webui" -type f -exec chmod 644 {} \;
 
@@ -336,6 +339,96 @@ if [ -d "$EXISTING_DIR" ]; then
     fi
 
     rm -f "$TEMP_PROVIDERS" "$FILTERED_PROVIDERS"
+
+    # 保留用户在旧配置中切换过的特殊 DNS 模式（AGH 伴生 / 纯 IP DNS）以及 IPv6 关闭状态。
+    awk '
+      /^dns:[[:space:]]*(#.*)?$/ { in_dns = 1; print; next }
+      in_dns && /^[^[:space:]#]/ { exit }
+      in_dns { print }
+    ' "$OLD_CONFIG" > "$TEMP_DNS" 2>/dev/null || true
+
+    preserve_dns_label=""
+    if [ -s "$TEMP_DNS" ]; then
+      if grep -Fq '127.0.0.1:5591' "$TEMP_DNS" 2>/dev/null; then
+        preserve_dns_label="AGH 伴生"
+      elif awk '
+        /^[[:space:]]+nameserver:[[:space:]]*$/ { in_ns = 1; next }
+        in_ns && /^[[:space:]]+-[[:space:]]*/ {
+          seen = 1
+          if ($0 ~ /https?:\/\//) has_doh = 1
+          next
+        }
+        in_ns && /^[[:space:]]*[^[:space:]#-]/ { in_ns = 0 }
+        END { exit((seen && !has_doh) ? 0 : 1) }
+      ' "$TEMP_DNS" 2>/dev/null; then
+        preserve_dns_label="首次配置（纯 IP DNS）"
+      fi
+    fi
+
+    if [ -n "$preserve_dns_label" ]; then
+      dns_merge_tmp="$NEW_CONFIG.dns.$$"
+      if awk -v dns_file="$TEMP_DNS" '
+        function emit_dns(    line) {
+          while ((getline line < dns_file) > 0) print line
+          close(dns_file)
+        }
+        /^dns:[[:space:]]*(#.*)?$/ {
+          in_dns = 1
+          if (!written) {
+            emit_dns()
+            written = 1
+          }
+          next
+        }
+        in_dns {
+          if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]+/) next
+          in_dns = 0
+        }
+        { print }
+        END {
+          if (!written) {
+            print ""
+            emit_dns()
+          }
+        }
+      ' "$NEW_CONFIG" > "$dns_merge_tmp" 2>/dev/null \
+          && grep -q "^dns:" "$dns_merge_tmp" \
+          && grep -q "^rules:" "$dns_merge_tmp"; then
+        chmod 600 "$dns_merge_tmp" 2>/dev/null
+        mv -f "$dns_merge_tmp" "$NEW_CONFIG" || rm -f "$dns_merge_tmp"
+        ui_print "  ✅ 已保留旧版 ${preserve_dns_label} DNS 配置"
+      else
+        rm -f "$dns_merge_tmp"
+      fi
+    fi
+    rm -f "$TEMP_DNS"
+
+    old_ipv6=$(awk '
+      /^ipv6:[[:space:]]*/ {
+        v = $0
+        sub(/^ipv6:[[:space:]]*/, "", v)
+        sub(/[[:space:]]*#.*/, "", v)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+        print v
+        exit
+      }
+    ' "$OLD_CONFIG" 2>/dev/null | tr '[:upper:]' '[:lower:]')
+    if [ "$old_ipv6" = "false" ]; then
+      ipv6_tmp="$NEW_CONFIG.ipv6.$$"
+      if awk '
+        /^ipv6:[[:space:]]*/ { print "ipv6: false"; next }
+        /^dns:[[:space:]]*(#.*)?$/ { in_dns = 1; print; next }
+        in_dns && /^[^[:space:]#]/ { in_dns = 0 }
+        in_dns && /^  ipv6:[[:space:]]*/ { print "  ipv6: false"; next }
+        { print }
+      ' "$NEW_CONFIG" > "$ipv6_tmp" 2>/dev/null && [ -s "$ipv6_tmp" ]; then
+        chmod 600 "$ipv6_tmp" 2>/dev/null
+        mv -f "$ipv6_tmp" "$NEW_CONFIG" || rm -f "$ipv6_tmp"
+        ui_print "  ✅ 已保留旧版 IPv6 关闭配置"
+      else
+        rm -f "$ipv6_tmp"
+      fi
+    fi
   fi
 else
   ui_print "  首次安装，无需迁移。"
