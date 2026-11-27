@@ -14,6 +14,12 @@
             --muted: #5f6876;
             --primary: #1769e0;
             --primary-soft: #d9e7ff;
+            --ok: #137333;
+            --ok-soft: #dcf5e4;
+            --warn: #b06000;
+            --warn-soft: #fef0d9;
+            --danger: #c5221f;
+            --danger-soft: #fde7e6;
             --border: #dce2ea;
             --shadow: 0 8px 24px rgba(23, 33, 54, 0.08);
         }
@@ -27,6 +33,12 @@
                 --muted: #aab2bf;
                 --primary: #8db8ff;
                 --primary-soft: #223654;
+                --ok: #81c995;
+                --ok-soft: #1a3324;
+                --warn: #fdd663;
+                --warn-soft: #382e18;
+                --danger: #f28b82;
+                --danger-soft: #3c2120;
                 --border: #313845;
                 --shadow: none;
             }
@@ -54,6 +66,7 @@
         }
 
         .topbar {
+            margin: 0;
             padding: 8px 4px;
             font-size: 22px;
             font-weight: 700;
@@ -70,8 +83,16 @@
         .card-header {
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
             margin-bottom: 8px;
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
         }
 
         .card-header h3 {
@@ -81,28 +102,82 @@
         }
 
         .icon {
-            width: 24px;
-            height: 24px;
-            flex: 0 0 24px;
+            width: 22px;
+            height: 22px;
+            flex: 0 0 22px;
             color: var(--primary);
         }
 
         .card-desc {
-            margin-bottom: 16px;
+            margin-bottom: 14px;
             color: var(--muted);
-            font-size: 14px;
+            font-size: 13.5px;
             line-height: 1.55;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 650;
+            background: var(--surface-soft);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .status-pill.ok {
+            background: var(--ok-soft);
+            color: var(--ok);
+        }
+
+        .status-pill.danger {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            margin-bottom: 14px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .hint-banner {
+            display: none;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--warn-soft);
+            color: var(--warn);
+            font-size: 12.5px;
+            line-height: 1.45;
+        }
+
+        .hint-banner.show {
+            display: block;
         }
 
         .stack {
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
 
         .row {
             display: flex;
-            gap: 12px;
+            gap: 10px;
         }
 
         .row > * { flex: 1; }
@@ -148,12 +223,19 @@
             justify-content: center;
             gap: 8px;
             font: inherit;
+            font-size: 14px;
             font-weight: 650;
+            cursor: pointer;
         }
 
         button.filled {
             background: var(--primary);
             color: #fff;
+        }
+
+        button.subtle {
+            background: var(--surface-soft);
+            color: var(--text);
         }
 
         button.icon-button {
@@ -163,7 +245,8 @@
         }
 
         button:disabled {
-            opacity: 0.62;
+            opacity: 0.56;
+            cursor: not-allowed;
         }
 
         button:focus-visible {
@@ -181,6 +264,35 @@
             animation: spin 0.8s linear infinite;
         }
 
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 14px 0;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .toggle-title {
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        .toggle-sub {
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
         .history-card {
             padding: 16px;
             border: 1px solid var(--border);
@@ -192,17 +304,37 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 8px;
+            gap: 10px;
+            margin-bottom: 10px;
         }
 
-        .history-head h3 {
-            margin: 0;
-            font-size: 16px;
+        .tabs {
+            display: inline-flex;
+            gap: 6px;
+        }
+
+        .tab-btn {
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            background: transparent;
+            color: var(--muted);
+        }
+
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .head-actions {
+            display: flex;
+            gap: 6px;
         }
 
         .log-box {
-            max-height: 220px;
+            max-height: 240px;
             overflow-y: auto;
             color: var(--muted);
             font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -259,8 +391,31 @@
 
         <section class="card">
             <div class="card-header">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8Z"/></svg>
-                <h3>DNS 解析路由</h3>
+                <div class="card-title">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm-1 15-4-4 1.41-1.41L11 14.17l5.59-5.58L18 10Z"/></svg>
+                    <h3>内核状态</h3>
+                </div>
+                <span id="statusPill" class="status-pill"><span class="status-dot"></span>检测中</span>
+            </div>
+            <div id="statusMeta" class="status-meta">正在读取核心运行状态...</div>
+            <div id="coldStartHint" class="hint-banner">
+                检测到尚未生成本地订阅缓存（subscribe1.yaml）。请在下方填写订阅地址并保存，若首次拉取受 DoH 阻断可先点「首次配置（纯 IP DNS）」。
+            </div>
+            <div class="stack">
+                <button id="openPanelBtn" class="filled" type="button">打开 MetaCubeXD 面板</button>
+                <div class="row">
+                    <button id="restartBtn" type="button">重启内核</button>
+                    <button id="restoreBtn" class="subtle" type="button" disabled>回滚上次配置</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4Zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8Z"/></svg>
+                    <h3>DNS 与网络路由</h3>
+                </div>
             </div>
             <div class="card-desc">
                 一键切换底层 DNS 接管模式。首次使用若 DoH 无法联通，可先点「首次配置」切到纯 IP DNS 启动；搭配 AdGuard Home 模块使用时，请切换至「AGH 伴生模式」。
@@ -272,14 +427,24 @@
                     <button id="btnDnsAGH" type="button">AGH 伴生</button>
                 </div>
             </div>
+            <div class="divider"></div>
+            <div class="toggle-row">
+                <div class="toggle-info">
+                    <span class="toggle-title">IPv6 路由与解析</span>
+                    <span id="ipv6Desc" class="toggle-sub">若节点不支持 IPv6 出站，关闭可减少超时与耗电</span>
+                </div>
+                <button id="btnToggleIpv6" type="button" style="flex: 0 0 auto;">IPv6: 检测中</button>
+            </div>
         </section>
 
         <section class="card">
             <div class="card-header">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.36 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96ZM14 13v4h-4v-4H7l5-5 5 5h-3Z"/></svg>
-                <h3>订阅节点配置</h3>
+                <div class="card-title">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.36 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96ZM14 13v4h-4v-4H7l5-5 5 5h-3Z"/></svg>
+                    <h3>订阅节点配置</h3>
+                </div>
             </div>
-            <div class="card-desc">Provider 1 必填，Provider 2/3 可选。修改后会先校验配置，再自动重启内核。</div>
+            <div class="card-desc">Provider 1 必填，Provider 2/3 可选。修改后会先校验配置，再自动重启内核并打开 MetaCubeXD。</div>
 
             <div class="field">
                 <label for="url1">Provider 1 订阅地址</label>
@@ -295,7 +460,7 @@
             </div>
             <div class="row" style="margin-top: 16px;">
                 <button id="saveBtn" type="button">保存并重启</button>
-                <button id="refreshBtn" class="icon-button" type="button" title="刷新页面" aria-label="刷新页面">
+                <button id="refreshBtn" class="icon-button" type="button" title="刷新状态" aria-label="刷新状态">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8S7.58 20 12 20c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
                 </button>
             </div>
@@ -303,10 +468,15 @@
 
         <section class="history-card">
             <div class="history-head">
-                <h3>修改记录</h3>
-                <button id="clearLogBtn" class="icon-button" type="button" title="清空记录" aria-label="清空记录">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1ZM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7Z"/></svg>
-                </button>
+                <div class="tabs" role="tablist">
+                    <button id="tabHistory" class="tab-btn active" type="button" role="tab" aria-selected="true">修改记录</button>
+                    <button id="tabKernelLog" class="tab-btn" type="button" role="tab" aria-selected="false">核心日志</button>
+                </div>
+                <div class="head-actions">
+                    <button id="clearLogBtn" class="icon-button" type="button" title="清空修改记录" aria-label="清空修改记录">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1ZM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7Z"/></svg>
+                    </button>
+                </div>
             </div>
             <div id="logBox" class="log-box">正在加载...</div>
         </section>
@@ -333,11 +503,19 @@
             window.ksu.exec(command, JSON.stringify(options), callbackName);
         });
 
-        const CONFIG_FILE = '/data/adb/modules/Maodie-Launcher/maodie/config/config.yaml';
-        const LOG_FILE = '/data/adb/modules/Maodie-Launcher/webroot/history.log';
-        const CORE_SCRIPT = '/data/adb/modules/Maodie-Launcher/maodie/scripts/core.sh';
-        const CONFIG_SCRIPT = '/data/adb/modules/Maodie-Launcher/maodie/scripts/configctl.sh';
-        const ACTION_SCRIPT = '/data/adb/modules/Maodie-Launcher/action.sh';
+        const MOD_DIR = '/data/adb/modules/Maodie-Launcher';
+        const CONFIG_FILE = `${MOD_DIR}/maodie/config/config.yaml`;
+        const LAST_GOOD_FILE = `${CONFIG_FILE}.last-good`;
+        const SUB1_CACHE = `${MOD_DIR}/maodie/config/proxy_providers/subscribe1.yaml`;
+        const RUN_DIR = `${MOD_DIR}/maodie/run`;
+        const KERNEL_LOG = `${RUN_DIR}/kernel.log`;
+        const STAGED_B64_FILE = `${RUN_DIR}/.webui-config.b64`;
+        const LOG_FILE = `${MOD_DIR}/webroot/history.log`;
+        const CORE_SCRIPT = `${MOD_DIR}/maodie/scripts/core.sh`;
+        const CONFIG_SCRIPT = `${MOD_DIR}/maodie/scripts/configctl.sh`;
+        const ACTION_SCRIPT = `${MOD_DIR}/action.sh`;
+        const INLINE_B64_LIMIT = 24000;
+        const B64_CHUNK_SIZE = 16000;
 
         const execChecked = async (command, options = {}) => {
             const result = await exec(command, options);
@@ -367,7 +545,7 @@
             toast.textContent = message;
             toast.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+            toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
         };
 
         const setLoading = (btn, loading) => {
@@ -477,74 +655,47 @@
     "rule-set:private_domain,cn_domain":
       - 127.0.0.1:5591`;
 
-        const fetchConfigText = async () => {
-            const { errno, stdout } = await exec(`base64 "${CONFIG_FILE}" | tr -d '\r\n'`);
-            return (errno === 0 && stdout) ? b64_to_utf8(stdout.replace(/\s+/g, '')) : "";
+        // === Pure YAML transform helpers (also covered by unit tests) ===
+        const getIpv6Enabled = (configText) => {
+            const match = configText.match(/^ipv6:[ \t]*([^\s#]+)/m);
+            if (!match) return true;
+            return !/^(false|no|off|0)$/i.test(match[1].trim());
         };
 
-        const saveConfigText = async (text) => {
-            const b64Str = utf8_to_b64(text);
-            await execChecked(`sh ${CONFIG_SCRIPT} apply-base64 "${b64Str}"`);
-        };
-
-        const applyDnsState = (configText) => {
-            const btnDefault = $('btnDnsDefault');
-            const btnAGH = $('btnDnsAGH');
-            const btnFirst = $('btnDnsFirstTime');
-
-            setFilled(btnDefault, false);
-            setFilled(btnAGH, false);
-            setFilled(btnFirst, false);
-
-            if (!configText) return;
-
-            if (configText.includes("127.0.0.1:5591")) {
-                setFilled(btnAGH, true);
-                return;
+        const applyIpv6Setting = (configText, enabled) => {
+            const val = enabled ? 'true' : 'false';
+            const lines = configText.split(/\r?\n/);
+            let inDns = false;
+            let sawTopIpv6 = false;
+            const out = lines.map((line) => {
+                if (/^ipv6:[ \t]*/.test(line)) {
+                    sawTopIpv6 = true;
+                    return `ipv6: ${val}`;
+                }
+                if (/^dns:[ \t]*(#.*)?$/.test(line)) {
+                    inDns = true;
+                    return line;
+                }
+                if (inDns && /^[^ \t#]/.test(line)) {
+                    inDns = false;
+                }
+                if (inDns && /^  ipv6:[ \t]*/.test(line)) {
+                    return `  ipv6: ${val}`;
+                }
+                return line;
+            });
+            if (!sawTopIpv6) {
+                out.unshift(`ipv6: ${val}`);
             }
-
-            const m = configText.match(/^\s{2}nameserver:\s*\n((?:\s{4,}-.*\n?)+)/m);
-            if (m && !/https?:\/\//i.test(m[1])) {
-                setFilled(btnFirst, true);
-            } else {
-                setFilled(btnDefault, true);
-            }
+            return out.join('\n');
         };
 
-        const checkDnsState = async () => {
-            applyDnsState(await fetchConfigText());
-        };
-
-        const appendHistory = async (message) => {
-            const time = new Date().toLocaleString();
-            const b64Log = utf8_to_b64(`[${time}] ${message}\n`);
-            await exec(`echo -n "${b64Log}" | base64 -d >> ${LOG_FILE}`);
-        };
-
-        const loadHistory = async () => {
-            const { errno, stdout } = await exec(`cat ${LOG_FILE}`);
-            const logBox = $('logBox');
-            if (errno === 0 && stdout.trim()) {
-                logBox.textContent = stdout;
-                logBox.scrollTop = logBox.scrollHeight;
-            } else {
-                logBox.textContent = "暂无修改记录...";
-            }
-        };
-
-        const switchDns = async (mode) => {
-            let configText = await fetchConfigText();
-            if (!configText) {
-                snackbar("错误：无法读取配置文件");
-                return;
-            }
-
-            const newBlock = mode === 'agh' ? DNS_AGH
+        const replaceDnsBlock = (configText, mode) => {
+            const ipv6Enabled = getIpv6Enabled(configText);
+            const template = mode === 'agh' ? DNS_AGH
                 : mode === 'firsttime' ? DNS_FIRSTTIME
                 : DNS_DEFAULT;
-            const modeLabel = mode === 'agh' ? 'AGH伴生'
-                : mode === 'firsttime' ? '首次配置'
-                : '默认';
+            const newBlock = template.replace(/^  ipv6: true$/m, `  ipv6: ${ipv6Enabled ? 'true' : 'false'}`);
             const lines = configText.split(/\r?\n/);
             const newLines = [];
             let inDnsBlock = false;
@@ -573,14 +724,7 @@
                 if (newLines.length > 0 && newLines[newLines.length - 1].trim() !== '') newLines.push('');
                 newLines.push(newBlock);
             }
-
-            await saveConfigText(newLines.join('\n'));
-            await appendHistory(`DNS切换: 成功变更为 ${modeLabel} 模式`);
-            await restartKernel();
-            await checkDnsState();
-            await loadHistory();
-            snackbar("DNS已切换，内核已重启，正在打开 MetaCubeXD");
-            await openMetaCubeXDWithNotice();
+            return newLines.join('\n');
         };
 
         const getProviderUrl = (text, provider) => {
@@ -615,6 +759,187 @@
             const block = `  ${provider}:\n    <<: *p\n    url: ${JSON.stringify(newUrl)}\n    path: ./proxy_providers/subscribe${index}.yaml\n    interval: 86400\n\n`;
             return text.replace(/^proxy-groups:/m, `${block}proxy-groups:`);
         };
+        // === End pure YAML transform helpers ===
+
+        const fetchConfigText = async () => {
+            const { errno, stdout } = await exec(`base64 "${CONFIG_FILE}" | tr -d '\\r\\n'`);
+            return (errno === 0 && stdout) ? b64_to_utf8(stdout.replace(/\s+/g, '')) : "";
+        };
+
+        const saveConfigText = async (text) => {
+            const b64Str = utf8_to_b64(text);
+            if (b64Str.length <= INLINE_B64_LIMIT) {
+                await execChecked(`sh ${CONFIG_SCRIPT} apply-base64 "${b64Str}"`);
+                return;
+            }
+            const tmpFile = `${STAGED_B64_FILE}.${Date.now()}`;
+            try {
+                await execChecked(`mkdir -p "${RUN_DIR}" && : > "${tmpFile}" && chmod 600 "${tmpFile}"`);
+                for (let offset = 0; offset < b64Str.length; offset += B64_CHUNK_SIZE) {
+                    const chunk = b64Str.slice(offset, offset + B64_CHUNK_SIZE);
+                    await execChecked(`printf '%s' "${chunk}" >> "${tmpFile}"`);
+                }
+                await execChecked(`sh ${CONFIG_SCRIPT} apply-base64-file "${tmpFile}"`);
+            } finally {
+                await exec(`rm -f "${tmpFile}"`).catch(() => {});
+            }
+        };
+
+        let hasLastGood = false;
+        let activeLogTab = 'history';
+
+        const applyDnsState = (configText) => {
+            const btnDefault = $('btnDnsDefault');
+            const btnAGH = $('btnDnsAGH');
+            const btnFirst = $('btnDnsFirstTime');
+            const btnIpv6 = $('btnToggleIpv6');
+
+            setFilled(btnDefault, false);
+            setFilled(btnAGH, false);
+            setFilled(btnFirst, false);
+
+            if (!configText) return;
+
+            const ipv6Enabled = getIpv6Enabled(configText);
+            btnIpv6.textContent = ipv6Enabled ? 'IPv6: 已开启' : 'IPv6: 已关闭';
+            setFilled(btnIpv6, ipv6Enabled);
+
+            if (configText.includes("127.0.0.1:5591")) {
+                setFilled(btnAGH, true);
+                return;
+            }
+
+            const m = configText.match(/^\s{2}nameserver:\s*\n((?:\s{4,}-.*\n?)+)/m);
+            if (m && !/https?:\/\//i.test(m[1])) {
+                setFilled(btnFirst, true);
+            } else {
+                setFilled(btnDefault, true);
+            }
+        };
+
+        const checkDnsState = async () => {
+            applyDnsState(await fetchConfigText());
+        };
+
+        const appendHistory = async (message) => {
+            const time = new Date().toLocaleString();
+            const b64Log = utf8_to_b64(`[${time}] ${message}\n`);
+            await exec(`echo -n "${b64Log}" | base64 -d >> ${LOG_FILE}`);
+        };
+
+        const loadHistory = async () => {
+            const logBox = $('logBox');
+            if (activeLogTab === 'kernel') {
+                const { errno, stdout } = await exec(`tail -n 60 "${KERNEL_LOG}" 2>/dev/null`);
+                if (errno === 0 && stdout.trim()) {
+                    logBox.textContent = stdout;
+                    logBox.scrollTop = logBox.scrollHeight;
+                } else {
+                    logBox.textContent = "暂无核心日志...";
+                }
+                return;
+            }
+            const { errno, stdout } = await exec(`cat "${LOG_FILE}" 2>/dev/null`);
+            if (errno === 0 && stdout.trim()) {
+                logBox.textContent = stdout;
+                logBox.scrollTop = logBox.scrollHeight;
+            } else {
+                logBox.textContent = "暂无修改记录...";
+            }
+        };
+
+        const loadStatus = async () => {
+            const cmd = [
+                `status_line=$(sh "${CORE_SCRIPT}" status 2>/dev/null || true)`,
+                `printf 'STATUS=%s\\n' "$status_line"`,
+                `[ -s "${LAST_GOOD_FILE}" ] && echo 'LAST_GOOD=1' || echo 'LAST_GOOD=0'`,
+                `[ -s "${SUB1_CACHE}" ] && echo 'SUB_CACHE=1' || echo 'SUB_CACHE=0'`,
+                `if command -v curl >/dev/null 2>&1 && [ -r "${CONFIG_FILE}" ]; then`,
+                `  sec=$(awk '/^secret:[[:space:]]*/ { v=$0; sub(/^secret:[[:space:]]*/, "", v); sub(/[[:space:]]*#.*/, "", v); gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); q=sprintf("%c", 39); f=substr(v,1,1); l=substr(v,length(v),1); if ((f=="\\"" && l=="\\"") || (f==q && l==q)) v=substr(v,2,length(v)-2); print v; exit }' "${CONFIG_FILE}" 2>/dev/null || true)`,
+                `  if [ -n "$sec" ]; then`,
+                `    ver=$(curl -fsS --max-time 2 -H "Authorization: Bearer $sec" http://127.0.0.1:9090/version 2>/dev/null || true)`,
+                `  else`,
+                `    ver=$(curl -fsS --max-time 2 http://127.0.0.1:9090/version 2>/dev/null || true)`,
+                `  fi`,
+                `  printf 'API=%s\\n' "$ver"`,
+                `fi`
+            ].join('\n');
+            const { stdout } = await exec(cmd);
+            const info = {};
+            for (const line of stdout.split(/\r?\n/)) {
+                const idx = line.indexOf('=');
+                if (idx > 0) info[line.slice(0, idx)] = line.slice(idx + 1).trim();
+            }
+
+            const pill = $('statusPill');
+            const meta = $('statusMeta');
+            const statusText = info.STATUS || '';
+            const runningMatch = statusText.match(/PID:\s*(\d+)/);
+            const running = Boolean(runningMatch);
+
+            pill.classList.remove('ok', 'danger');
+            pill.classList.add(running ? 'ok' : 'danger');
+            pill.innerHTML = `<span class="status-dot"></span>${running ? '运行中' : '未运行'}`;
+
+            let apiVer = '';
+            if (info.API) {
+                try {
+                    apiVer = JSON.parse(info.API).version || '';
+                } catch (_) {}
+            }
+
+            const parts = [];
+            if (running) {
+                parts.push(`PID: ${runningMatch[1]}`);
+                parts.push(apiVer ? `Mihomo ${apiVer}` : '控制接口待就绪');
+            } else {
+                parts.push('Mihomo 核心当前未运行');
+            }
+            meta.textContent = parts.join(' · ');
+
+            hasLastGood = info.LAST_GOOD === '1';
+            const restoreBtn = $('restoreBtn');
+            if (!busy && restoreBtn) restoreBtn.disabled = !hasLastGood;
+
+            const hint = $('coldStartHint');
+            hint.classList.toggle('show', info.SUB_CACHE !== '1');
+        };
+
+        const switchDns = async (mode) => {
+            const configText = await fetchConfigText();
+            if (!configText) {
+                snackbar("错误：无法读取配置文件");
+                return;
+            }
+
+            const modeLabel = mode === 'agh' ? 'AGH伴生'
+                : mode === 'firsttime' ? '首次配置'
+                : '默认';
+            const updated = replaceDnsBlock(configText, mode);
+
+            await saveConfigText(updated);
+            await appendHistory(`DNS切换: 成功变更为 ${modeLabel} 模式`);
+            await restartKernel();
+            await loadPageState();
+            snackbar("DNS已切换，内核已重启，正在打开 MetaCubeXD");
+            await openMetaCubeXDWithNotice();
+        };
+
+        const toggleIpv6 = async () => {
+            const configText = await fetchConfigText();
+            if (!configText) {
+                snackbar("错误：无法读取配置文件");
+                return;
+            }
+            const nextEnabled = !getIpv6Enabled(configText);
+            const updated = applyIpv6Setting(configText, nextEnabled);
+            await saveConfigText(updated);
+            await appendHistory(`IPv6 切换: ${nextEnabled ? '开启' : '关闭'}`);
+            await restartKernel();
+            await loadPageState();
+            snackbar(`IPv6 已${nextEnabled ? '开启' : '关闭'}，内核已重启，正在打开 MetaCubeXD`);
+            await openMetaCubeXDWithNotice();
+        };
 
         const applyConfigText = (text) => {
             $('url1').value = getProviderUrl(text, 'provider1');
@@ -622,21 +947,21 @@
             $('url3').value = getProviderUrl(text, 'provider3');
         };
 
-        const loadConfig = async () => {
-            applyConfigText(await fetchConfigText());
-        };
-
         const loadPageState = async () => {
-            const [configText] = await Promise.all([fetchConfigText(), loadHistory()]);
+            const [configText] = await Promise.all([fetchConfigText(), loadHistory(), loadStatus()]);
             applyConfigText(configText);
             applyDnsState(configText);
         };
 
         let busy = false;
         const actionButtons = () => [
+            $('openPanelBtn'),
+            $('restartBtn'),
+            $('restoreBtn'),
             $('btnDnsFirstTime'),
             $('btnDnsDefault'),
             $('btnDnsAGH'),
+            $('btnToggleIpv6'),
             $('saveBtn'),
             $('refreshBtn'),
             $('clearLogBtn')
@@ -654,23 +979,52 @@
             } finally {
                 setLoading(btn, false);
                 actionButtons().forEach((el) => { if (el) el.disabled = false; });
+                if ($('restoreBtn')) $('restoreBtn').disabled = !hasLastGood;
                 busy = false;
             }
         };
 
+        $('openPanelBtn').addEventListener('click', () => {
+            runAction($('openPanelBtn'), async () => {
+                await openMetaCubeXD();
+                await loadStatus();
+            });
+        });
+
+        $('restartBtn').addEventListener('click', () => {
+            runAction($('restartBtn'), async () => {
+                await restartKernel();
+                await appendHistory('手动重启内核');
+                await loadPageState();
+                snackbar("内核已重启");
+            });
+        });
+
+        $('restoreBtn').addEventListener('click', () => {
+            runAction($('restoreBtn'), async () => {
+                await execChecked(`sh ${CONFIG_SCRIPT} restore`);
+                await appendHistory('回滚至上次可用配置并重启内核');
+                await restartKernel();
+                await loadPageState();
+                snackbar("已回滚配置并重启内核，正在打开 MetaCubeXD");
+                await openMetaCubeXDWithNotice();
+            });
+        });
+
         $('btnDnsFirstTime').addEventListener('click', () => {
-            const btn = $('btnDnsFirstTime');
-            runAction(btn, () => switchDns('firsttime'));
+            runAction($('btnDnsFirstTime'), () => switchDns('firsttime'));
         });
 
         $('btnDnsDefault').addEventListener('click', () => {
-            const btn = $('btnDnsDefault');
-            runAction(btn, () => switchDns('default'));
+            runAction($('btnDnsDefault'), () => switchDns('default'));
         });
 
         $('btnDnsAGH').addEventListener('click', () => {
-            const btn = $('btnDnsAGH');
-            runAction(btn, () => switchDns('agh'));
+            runAction($('btnDnsAGH'), () => switchDns('agh'));
+        });
+
+        $('btnToggleIpv6').addEventListener('click', () => {
+            runAction($('btnToggleIpv6'), () => toggleIpv6());
         });
 
         $('saveBtn').addEventListener('click', () => {
@@ -717,7 +1071,7 @@
                     await appendHistory(`成功更新 ${updatedCount} 个 provider`);
                     await appendHistory(`执行内核重启`);
                     await restartKernel();
-                    await loadHistory();
+                    await loadPageState();
                     snackbar("保存成功，内核已重启，正在打开 MetaCubeXD");
                     await openMetaCubeXDWithNotice();
                 } else {
@@ -728,21 +1082,32 @@
         });
 
         $('refreshBtn').addEventListener('click', () => {
-            const btn = $('refreshBtn');
-            runAction(btn, async () => {
+            runAction($('refreshBtn'), async () => {
                 await loadPageState();
-                snackbar("数据已刷新");
+                snackbar("状态与数据已刷新");
             });
         });
 
         $('clearLogBtn').addEventListener('click', () => {
-            const btn = $('clearLogBtn');
-            runAction(btn, async () => {
+            runAction($('clearLogBtn'), async () => {
                 await execChecked(`rm -f ${LOG_FILE}`);
                 await loadHistory();
-                snackbar("记录已清空");
+                snackbar("修改记录已清空");
             });
         });
+
+        const switchLogTab = async (tab) => {
+            activeLogTab = tab;
+            $('tabHistory').classList.toggle('active', tab === 'history');
+            $('tabHistory').setAttribute('aria-selected', String(tab === 'history'));
+            $('tabKernelLog').classList.toggle('active', tab === 'kernel');
+            $('tabKernelLog').setAttribute('aria-selected', String(tab === 'kernel'));
+            $('clearLogBtn').style.display = tab === 'history' ? '' : 'none';
+            await loadHistory();
+        };
+
+        $('tabHistory').addEventListener('click', () => switchLogTab('history'));
+        $('tabKernelLog').addEventListener('click', () => switchLogTab('kernel'));
 
         window.addEventListener('DOMContentLoaded', async () => {
             try {

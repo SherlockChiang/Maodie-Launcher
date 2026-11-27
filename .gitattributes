@@ -2,4 +2,5 @@
 *.yaml text eol=lf
 *.yml text eol=lf
 *.list text eol=lf
+*.html text eol=lf
 META-INF/com/google/android/* text eol=lf

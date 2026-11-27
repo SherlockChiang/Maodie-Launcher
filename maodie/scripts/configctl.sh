@@ -258,6 +258,21 @@ save_last_good() {
     mv -f "$LAST_GOOD_TMP" "$CONFIG_FILE.last-good"
 }
 
+apply_staged_config() {
+    [ -s "$CONFIG_TMP" ] || { echo "Decoded configuration is empty." >&2; exit 1; }
+    if ! validate_config "$CONFIG_TMP"; then
+        echo "Mihomo rejected the new configuration." >&2
+        tail -n 20 "$CHECK_LOG" >&2
+        exit 1
+    fi
+    save_last_good || {
+        echo "Unable to save the last-known-good configuration." >&2
+        exit 1
+    }
+    chmod 600 "$CONFIG_TMP" 2>/dev/null || exit 1
+    mv -f "$CONFIG_TMP" "$CONFIG_FILE" || exit 1
+}
+
 if ! acquire_lock; then
     exit 1
 fi
@@ -274,18 +289,31 @@ case "$1" in
             echo "Unable to decode configuration payload." >&2
             exit 1
         }
-        [ -s "$CONFIG_TMP" ] || { echo "Decoded configuration is empty." >&2; exit 1; }
-        if ! validate_config "$CONFIG_TMP"; then
-            echo "Mihomo rejected the new configuration." >&2
-            tail -n 20 "$CHECK_LOG" >&2
-            exit 1
-        fi
-        save_last_good || {
-            echo "Unable to save the last-known-good configuration." >&2
+        apply_staged_config
+        ;;
+    apply-file)
+        source_file="$2"
+        [ -n "$source_file" ] && [ -r "$source_file" ] || {
+            echo "Configuration file payload is missing or unreadable." >&2
             exit 1
         }
-        chmod 600 "$CONFIG_TMP" 2>/dev/null || exit 1
-        mv -f "$CONFIG_TMP" "$CONFIG_FILE" || exit 1
+        cp -f "$source_file" "$CONFIG_TMP" 2>/dev/null || {
+            echo "Unable to stage configuration file." >&2
+            exit 1
+        }
+        apply_staged_config
+        ;;
+    apply-base64-file)
+        source_file="$2"
+        [ -n "$source_file" ] && [ -r "$source_file" ] || {
+            echo "Encoded configuration file is missing or unreadable." >&2
+            exit 1
+        }
+        tr -d '\r\n' < "$source_file" | base64 -d > "$CONFIG_TMP" 2>/dev/null || {
+            echo "Unable to decode configuration payload file." >&2
+            exit 1
+        }
+        apply_staged_config
         ;;
     restore)
         [ -s "$CONFIG_FILE.last-good" ] || {
@@ -313,7 +341,7 @@ case "$1" in
         fi
         ;;
     *)
-        echo "Usage: $0 {apply-base64 <payload>|restore|ensure-secret [--changed-exit-code]}" >&2
+        echo "Usage: $0 {apply-base64 <payload>|apply-file <path>|apply-base64-file <path>|restore|ensure-secret [--changed-exit-code]}" >&2
         exit 1
         ;;
 esac
