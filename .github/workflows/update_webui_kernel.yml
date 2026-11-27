@@ -239,8 +239,46 @@ jobs:
           } >> $GITHUB_OUTPUT
 
       # ==========================================
-      # 步骤 4: 打包
+      # 步骤 4: 刷新预置规则集 & 打包
       # ==========================================
+      - name: Refresh Pre-seeded Rulesets
+        if: steps.commit.outputs.release == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p maodie/config/rules
+          python3 - <<'PY'
+          import os, re, urllib.request
+
+          with open("maodie/config/config.yaml", "r", encoding="utf-8") as f:
+              text = f.read()
+
+          m = re.search(r"^rule-providers:\s*\n([\s\S]*)$", text, re.M)
+          assert m, "rule-providers section not found"
+          section = m.group(1)
+          entries = re.findall(
+              r"^  ([^:\s]+):\s*\n(?:    .*\n)*?    path:\s*\.\/rules\/([^\s]+)\s*\n(?:    .*\n)*?    url:\s*\"([^\"]+)\"",
+              section,
+              re.M,
+          )
+          assert entries, "no rule-providers with explicit path found"
+
+          for name, filename, url in entries:
+              dst = os.path.join("maodie", "config", "rules", filename)
+              tmp = dst + ".tmp"
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as resp:
+                      data = resp.read()
+                  if len(data) > 0:
+                      with open(tmp, "wb") as out:
+                          out.write(data)
+                      os.replace(tmp, dst)
+                      print(f"Refreshed {filename} ({len(data)} bytes)")
+              except Exception as exc:
+                  if os.path.exists(tmp):
+                      os.remove(tmp)
+                  print(f"Warning: kept existing {filename} ({exc})")
+          PY
+
       - name: Zip Module
         if: steps.commit.outputs.release == 'true'
         run: |

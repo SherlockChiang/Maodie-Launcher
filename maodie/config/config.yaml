@@ -88,6 +88,7 @@ proxies:
     udp: true
 
 # 默认只需填写一个订阅；需要多个 provider 时可自行按相同结构追加，名称和 path 不能重复。
+# 若订阅地址国内可直接访问，可在 &p 或具体 provider 下添加 `proxy: 直连`，避免旧节点失效时阻塞订阅更新。
 proxy-providers:
   provider1:
     <<: *p
@@ -206,43 +207,57 @@ rule-anchor:
 rule-providers:
   private_domain:
     <<: *domain
+    path: ./rules/private_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
   cn_domain:
     <<: *domain
+    path: ./rules/cn_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
   ai_domain:
     <<: *domain
+    path: ./rules/ai_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"
   github_domain:
     <<: *domain
+    path: ./rules/github_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.mrs"
   microsoft_domain:
     <<: *domain
+    path: ./rules/microsoft_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/microsoft.mrs"
   google_domain:
     <<: *domain
+    path: ./rules/google_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"
   telegram_domain:
     <<: *domain
+    path: ./rules/telegram_domain.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs"
   geolocation-!cn:
     <<: *domain
+    path: ./rules/geolocation-!cn.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
   google_fcm:
     <<: *domain
+    path: ./rules/google_fcm.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs"
   ad:
     <<: *domain
+    path: ./rules/ad.mrs
     url: "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Clash.mrs"
   private_ip:
     <<: *ip
+    path: ./rules/private_ip.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"
   cn_ip:
     <<: *ip
+    path: ./rules/cn_ip.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
   google_ip:
     <<: *ip
+    path: ./rules/google_ip.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/google.mrs"
   telegram_ip:
     <<: *ip
+    path: ./rules/telegram_ip.mrs
     url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"
