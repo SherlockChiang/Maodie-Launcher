@@ -30,15 +30,23 @@ if ! printf '%s\n' "uninstall:$$" > "$MAINTENANCE_FILE"; then
 fi
 chmod 600 "$MAINTENANCE_FILE" 2>/dev/null
 
+list_matching_pids() {
+    process_match="$1"
+    for match_file in $(grep -aFl -- "$process_match" /proc/[0-9]*/cmdline 2>/dev/null); do
+        process_pid=${match_file#/proc/}
+        process_pid=${process_pid%/cmdline}
+        case "$process_pid" in
+            ''|*[!0-9]*) continue ;;
+        esac
+        [ "$process_pid" = "$$" ] && continue
+        printf '%s\n' "$process_pid"
+    done
+}
+
 process_running() {
     process_match="$1"
-    for process_dir in /proc/[0-9]*; do
-        [ -r "$process_dir/cmdline" ] || continue
-        process_pid=${process_dir#/proc/}
-        [ "$process_pid" = "$$" ] && continue
-        if grep -aFq "$process_match" "$process_dir/cmdline" 2>/dev/null; then
-            return 0
-        fi
+    for process_pid in $(list_matching_pids "$process_match"); do
+        [ -n "$process_pid" ] && return 0
     done
     return 1
 }
@@ -46,11 +54,7 @@ process_running() {
 signal_processes() {
     signal_name="$1"
     process_match="$2"
-    for process_dir in /proc/[0-9]*; do
-        [ -r "$process_dir/cmdline" ] || continue
-        process_pid=${process_dir#/proc/}
-        [ "$process_pid" = "$$" ] && continue
-        grep -aFq "$process_match" "$process_dir/cmdline" 2>/dev/null || continue
+    for process_pid in $(list_matching_pids "$process_match"); do
         case "$signal_name" in
             TERM) kill -15 "$process_pid" 2>/dev/null ;;
             KILL) kill -9 "$process_pid" 2>/dev/null ;;

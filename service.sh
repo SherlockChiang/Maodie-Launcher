@@ -192,14 +192,14 @@ fi
 # monitor/NoAdsService use their own locks. Starting them again is harmless,
 # while keeping them alive permits KernelSU-style disable/enable transitions.
 if [ ! -f "$MAINTENANCE_FILE" ]; then
-    nohup sh "$SCRIPT_DIR/monitor.sh" >> "$LOG_FILE" 2>&1 &
+    nohup sh "$SCRIPT_DIR/monitor.sh" </dev/null >> "$LOG_FILE" 2>&1 &
     if [ -f "$MODDIR/maodie/config/adblock.enabled" ]; then
-        nohup sh "$SCRIPT_DIR/NoAdsService.sh" >> "$LOG_FILE" 2>&1 &
+        nohup sh "$SCRIPT_DIR/NoAdsService.sh" </dev/null >> "$LOG_FILE" 2>&1 &
     else
         log "AdBlock disabled (opt-in marker not found); restoring recorded changes."
         if ! sh "$SCRIPT_DIR/NoAdsService.sh" restore >> "$LOG_FILE" 2>&1; then
             log "AdBlock recovery is pending user unlock; starting a retry worker."
-            nohup sh "$SCRIPT_DIR/NoAdsService.sh" restore-loop >> "$LOG_FILE" 2>&1 &
+            nohup sh "$SCRIPT_DIR/NoAdsService.sh" restore-loop </dev/null >> "$LOG_FILE" 2>&1 &
         fi
     fi
 fi

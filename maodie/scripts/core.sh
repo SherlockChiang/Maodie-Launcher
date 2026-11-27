@@ -402,8 +402,12 @@ stop() {
     # Always perform the path-scoped orphan cleanup. A stale/reused PID file
     # must not suppress cleanup of another instance started by this module.
     if signal_module_cores -15; then
-        sleep 2
-        signal_module_cores -9 >/dev/null 2>&1
+        wait=0
+        while [ "$wait" -lt 2 ] && [ -n "$(list_module_core_pids)" ]; do
+            sleep 1
+            wait=$((wait + 1))
+        done
+        signal_module_cores -9 >/dev/null 2>&1 || true
     fi
 
     network_clear || network_status=$?
@@ -437,7 +441,9 @@ restart() {
     fi
 
     stop >/dev/null 2>&1
-    sleep 1
+    if [ -n "$(list_module_core_pids)" ]; then
+        sleep 1
+    fi
     start "$prevalidated"
 }
 
