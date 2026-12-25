@@ -32,13 +32,16 @@ chmod 600 "$MAINTENANCE_FILE" 2>/dev/null
 
 list_matching_pids() {
     process_match="$1"
-    for match_file in $(grep -aFl -- "$process_match" /proc/[0-9]*/cmdline 2>/dev/null); do
+    # Pass the path on stdin so grep cannot match its own /proc entry.
+    for match_file in $(printf '%s\n' "$process_match" | grep -aFl -f - /proc/[0-9]*/cmdline 2>/dev/null); do
         process_pid=${match_file#/proc/}
         process_pid=${process_pid%/cmdline}
         case "$process_pid" in
             ''|*[!0-9]*) continue ;;
         esac
         [ "$process_pid" = "$$" ] && continue
+        # Verify a complete argument and skip processes that have since exited.
+        tr '\000' '\n' 2>/dev/null < "$match_file" | grep -Fxq -- "$process_match" || continue
         printf '%s\n' "$process_pid"
     done
 }
