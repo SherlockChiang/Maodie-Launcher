@@ -340,7 +340,7 @@ if [ -d "$EXISTING_DIR" ]; then
 
     rm -f "$TEMP_PROVIDERS" "$FILTERED_PROVIDERS"
 
-    # 保留用户在旧配置中切换过的特殊 DNS 模式（AGH 伴生 / 纯 IP DNS）以及 IPv6 关闭状态。
+    # 保留用户切换过的 DNS 模式（AGH 伴生 / 仅用国内 DNS / 首次配置）以及 IPv6 关闭状态。
     awk '
       /^dns:[[:space:]]*(#.*)?$/ { in_dns = 1; print; next }
       in_dns && /^[^[:space:]#]/ { exit }
@@ -361,7 +361,11 @@ if [ -d "$EXISTING_DIR" ]; then
         in_ns && /^[[:space:]]*[^[:space:]#-]/ { in_ns = 0 }
         END { exit((seen && !has_doh) ? 0 : 1) }
       ' "$TEMP_DNS" 2>/dev/null; then
-        preserve_dns_label="首次配置（纯 IP DNS）"
+        if grep -Fxq '  # maodie-dns: domestic' "$TEMP_DNS"; then
+          preserve_dns_label="仅用国内"
+        else
+          preserve_dns_label="首次配置（纯 IP DNS）"
+        fi
       fi
     fi
 

@@ -418,12 +418,15 @@
                 </div>
             </div>
             <div class="card-desc">
-                一键切换底层 DNS 接管模式。首次使用若 DoH 无法联通，可先点「首次配置」切到纯 IP DNS 启动；搭配 AdGuard Home 模块使用时，请切换至「AGH 伴生模式」。
+                默认模式使用国内 DNS 和海外 DoH。选择「仅用国内 DNS」后，所有查询都使用 119.29.29.29 或 223.5.5.5，部分 STUN、游戏主机和 Tailscale 域名返回真实 IP。
             </div>
             <div class="stack">
-                <button id="btnDnsFirstTime" type="button">首次配置（纯 IP DNS）</button>
                 <div class="row">
                     <button id="btnDnsDefault" type="button">默认 DNS</button>
+                    <button id="btnDnsDomestic" type="button">仅用国内 DNS</button>
+                </div>
+                <div class="row">
+                    <button id="btnDnsFirstTime" type="button">首次配置（纯 IP DNS）</button>
                     <button id="btnDnsAGH" type="button">AGH 伴生</button>
                 </div>
             </div>
@@ -559,7 +562,7 @@
             btn.setAttribute('aria-pressed', String(filled));
         };
 
-        const DNS_DEFAULT = `dns:
+        const DNS_BASE = `dns:
   enable: true
   ipv6: true
   listen: 127.0.0.1:1053
@@ -577,7 +580,8 @@
     - "time.*.com"
     - "ntp.*.com"
     - "+.msftconnecttest.com"
-    - "+.msftncsi.com"
+    - "+.msftncsi.com"`;
+        const DNS_DEFAULT = `${DNS_BASE}
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
@@ -592,25 +596,7 @@
       - 223.5.5.5
       - 119.29.29.29`;
 
-        const DNS_FIRSTTIME = `dns:
-  enable: true
-  ipv6: true
-  listen: 127.0.0.1:1053
-  enhanced-mode: fake-ip
-  fake-ip-range: 198.18.0.1/16
-  fake-ip-range6: fdfe:dcba:9876::1/64
-  respect-rules: true
-  fake-ip-filter:
-    - "rule-set:private_domain"
-    - "rule-set:cn_domain"
-    - "rule-set:google_fcm"
-    - "+.lan"
-    - "+.local"
-    - "+.pool.ntp.org"
-    - "time.*.com"
-    - "ntp.*.com"
-    - "+.msftconnecttest.com"
-    - "+.msftncsi.com"
+        const DNS_FIRSTTIME = `${DNS_BASE}
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
@@ -625,25 +611,34 @@
       - 223.5.5.5
       - 119.29.29.29`;
 
-        const DNS_AGH = `dns:
-  enable: true
-  ipv6: true
-  listen: 127.0.0.1:1053
-  enhanced-mode: fake-ip
-  fake-ip-range: 198.18.0.1/16
-  fake-ip-range6: fdfe:dcba:9876::1/64
-  respect-rules: true
-  fake-ip-filter:
-    - "rule-set:private_domain"
-    - "rule-set:cn_domain"
-    - "rule-set:google_fcm"
-    - "+.lan"
-    - "+.local"
-    - "+.pool.ntp.org"
-    - "time.*.com"
-    - "ntp.*.com"
-    - "+.msftconnecttest.com"
-    - "+.msftncsi.com"
+        const DNS_DOMESTIC = `${DNS_BASE}
+    - "localhost"
+    - "time.*.gov"
+    - "+.stun.*.*"
+    - "stun.*.*.*"
+    - "+.home.arpa"
+    - "+.lan.home.arpa"
+    - "+.stun.playstation.net"
+    - "xbox.*.microsoft.com"
+    - "+.xboxlive.com"
+    - "+.tailscale.com"
+    - "+.tailscale.io"
+  # maodie-dns: domestic
+  default-nameserver:
+    - 119.29.29.29
+    - 223.5.5.5
+  proxy-server-nameserver:
+    - 119.29.29.29
+    - 223.5.5.5
+  nameserver:
+    - 119.29.29.29
+    - 223.5.5.5
+  nameserver-policy:
+    "rule-set:private_domain,cn_domain":
+      - 223.5.5.5
+      - 119.29.29.29`;
+
+        const DNS_AGH = `${DNS_BASE}
   default-nameserver:
     - 223.5.5.5
   proxy-server-nameserver:
@@ -654,6 +649,13 @@
   nameserver-policy:
     "rule-set:private_domain,cn_domain":
       - 127.0.0.1:5591`;
+
+        const DNS_MODES = {
+            default: { button: 'btnDnsDefault', template: DNS_DEFAULT },
+            domestic: { button: 'btnDnsDomestic', template: DNS_DOMESTIC },
+            firsttime: { button: 'btnDnsFirstTime', template: DNS_FIRSTTIME },
+            agh: { button: 'btnDnsAGH', template: DNS_AGH }
+        };
 
         // === Pure YAML transform helpers (also covered by unit tests) ===
         const getIpv6Enabled = (configText) => {
@@ -690,11 +692,18 @@
             return out.join('\n');
         };
 
+        const getDnsMode = (configText) => {
+            const block = configText.match(/^dns:[ \t]*(?:#.*)?(?:\r?\n(?:[ \t#].*)?)*/m)?.[0];
+            if (!block) return null;
+            if (block.includes('127.0.0.1:5591')) return 'agh';
+            const servers = block.match(/^  nameserver:[ \t]*\r?\n((?:    - .*\r?\n?)+)/m);
+            if (!servers || /https?:\/\//i.test(servers[1])) return 'default';
+            return /^  # maodie-dns: domestic$/m.test(block) ? 'domestic' : 'firsttime';
+        };
+
         const replaceDnsBlock = (configText, mode) => {
             const ipv6Enabled = getIpv6Enabled(configText);
-            const template = mode === 'agh' ? DNS_AGH
-                : mode === 'firsttime' ? DNS_FIRSTTIME
-                : DNS_DEFAULT;
+            const template = DNS_MODES[mode].template;
             const newBlock = template.replace(/^  ipv6: true$/m, `  ipv6: ${ipv6Enabled ? 'true' : 'false'}`);
             const lines = configText.split(/\r?\n/);
             const newLines = [];
@@ -789,36 +798,17 @@
         let activeLogTab = 'history';
 
         const applyDnsState = (configText) => {
-            const btnDefault = $('btnDnsDefault');
-            const btnAGH = $('btnDnsAGH');
-            const btnFirst = $('btnDnsFirstTime');
+            const currentMode = getDnsMode(configText);
+            for (const [mode, { button }] of Object.entries(DNS_MODES)) {
+                setFilled($(button), mode === currentMode);
+            }
             const btnIpv6 = $('btnToggleIpv6');
-
-            setFilled(btnDefault, false);
-            setFilled(btnAGH, false);
-            setFilled(btnFirst, false);
 
             if (!configText) return;
 
             const ipv6Enabled = getIpv6Enabled(configText);
             btnIpv6.textContent = ipv6Enabled ? 'IPv6: 已开启' : 'IPv6: 已关闭';
             setFilled(btnIpv6, ipv6Enabled);
-
-            if (configText.includes("127.0.0.1:5591")) {
-                setFilled(btnAGH, true);
-                return;
-            }
-
-            const m = configText.match(/^\s{2}nameserver:\s*\n((?:\s{4,}-.*\n?)+)/m);
-            if (m && !/https?:\/\//i.test(m[1])) {
-                setFilled(btnFirst, true);
-            } else {
-                setFilled(btnDefault, true);
-            }
-        };
-
-        const checkDnsState = async () => {
-            applyDnsState(await fetchConfigText());
         };
 
         const appendHistory = async (message) => {
@@ -912,9 +902,7 @@
                 return;
             }
 
-            const modeLabel = mode === 'agh' ? 'AGH伴生'
-                : mode === 'firsttime' ? '首次配置'
-                : '默认';
+            const modeLabel = $(DNS_MODES[mode].button).textContent;
             const updated = replaceDnsBlock(configText, mode);
 
             await saveConfigText(updated);
@@ -958,9 +946,7 @@
             $('openPanelBtn'),
             $('restartBtn'),
             $('restoreBtn'),
-            $('btnDnsFirstTime'),
-            $('btnDnsDefault'),
-            $('btnDnsAGH'),
+            ...Object.values(DNS_MODES).map(({ button }) => $(button)),
             $('btnToggleIpv6'),
             $('saveBtn'),
             $('refreshBtn'),
@@ -1011,17 +997,10 @@
             });
         });
 
-        $('btnDnsFirstTime').addEventListener('click', () => {
-            runAction($('btnDnsFirstTime'), () => switchDns('firsttime'));
-        });
-
-        $('btnDnsDefault').addEventListener('click', () => {
-            runAction($('btnDnsDefault'), () => switchDns('default'));
-        });
-
-        $('btnDnsAGH').addEventListener('click', () => {
-            runAction($('btnDnsAGH'), () => switchDns('agh'));
-        });
+        for (const [mode, { button }] of Object.entries(DNS_MODES)) {
+            const btn = $(button);
+            btn.addEventListener('click', () => runAction(btn, () => switchDns(mode)));
+        }
 
         $('btnToggleIpv6').addEventListener('click', () => {
             runAction($('btnToggleIpv6'), () => toggleIpv6());

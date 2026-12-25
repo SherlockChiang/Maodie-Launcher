@@ -270,11 +270,11 @@ const cfg = fs.readFileSync(process.argv[3], 'utf8');
 const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
 assert(scriptMatch, 'script block missing');
 const helpersMatch = scriptMatch[1].match(
-  /const DNS_DEFAULT =[\s\S]*?\/\/ === End pure YAML transform helpers ===/
+  /const DNS_BASE =[\s\S]*?\/\/ === End pure YAML transform helpers ===/
 );
 assert(helpersMatch, 'pure helpers section missing');
 const helpers = new Function(
-  `${helpersMatch[0]}\nreturn { getIpv6Enabled, applyIpv6Setting, replaceDnsBlock, getProviderUrl, updateProviderUrl, removeProvider, addProvider };`
+  `${helpersMatch[0]}\nreturn { getIpv6Enabled, applyIpv6Setting, getDnsMode, replaceDnsBlock, getProviderUrl, updateProviderUrl, removeProvider, addProvider };`
 )();
 
 assert.strictEqual(helpers.getIpv6Enabled(cfg), true);
@@ -288,6 +288,27 @@ assert.match(aghCfg, /^  ipv6: false$/m, 'replaceDnsBlock should preserve ipv6=f
 
 const firstCfg = helpers.replaceDnsBlock(cfg, 'firsttime');
 assert(!firstCfg.includes('https://dns.cloudflare.com/dns-query'), 'firsttime should not use DoH');
+assert.strictEqual(helpers.getDnsMode(firstCfg), 'firsttime');
+assert.strictEqual(helpers.getDnsMode(aghCfg), 'agh');
+assert.strictEqual(helpers.getDnsMode(cfg), 'default');
+
+const domestic = helpers.replaceDnsBlock(aghCfg, 'domestic');
+const dns = domestic.slice(domestic.indexOf('\ndns:'), domestic.indexOf('\nsniffer:'));
+assert.strictEqual(helpers.getDnsMode(domestic), 'domestic');
+assert.strictEqual(helpers.getDnsMode(helpers.applyIpv6Setting(domestic, true)), 'domestic');
+assert.match(dns, /^  ipv6: false$/m);
+assert(!dns.includes('https://') && !dns.includes('127.0.0.1:5591'));
+for (const key of ['default-nameserver', 'proxy-server-nameserver', 'nameserver']) {
+  assert(dns.includes(`\n  ${key}:\n    - 119.29.29.29\n    - 223.5.5.5\n`), key);
+}
+assert(dns.includes('"rule-set:private_domain,cn_domain":\n      - 223.5.5.5\n      - 119.29.29.29'));
+for (const filter of ['localhost', 'time.*.gov', '+.stun.*.*', '+.home.arpa', '+.xboxlive.com', '+.tailscale.io']) {
+  assert(dns.includes(`    - "${filter}"`), filter);
+}
+assert.strictEqual(helpers.replaceDnsBlock(domestic, 'domestic'), domestic);
+assert.strictEqual(helpers.replaceDnsBlock(domestic, 'agh'), aghCfg);
+assert.strictEqual(helpers.replaceDnsBlock(helpers.replaceDnsBlock(firstCfg, 'domestic'), 'firsttime'), firstCfg);
+assert.strictEqual(helpers.getDnsMode(helpers.replaceDnsBlock(domestic, 'default')), 'default');
 
 const withHash = 'proxy-providers:\n  provider1:\n    url: "https://example.com/sub?a=1#frag" # note\nproxy-groups:\n';
 assert.strictEqual(helpers.getProviderUrl(withHash, 'provider1'), 'https://example.com/sub?a=1#frag');
